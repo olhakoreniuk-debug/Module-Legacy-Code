@@ -37,8 +37,8 @@ const createBloom = (template, bloom) => {
 function _formatHashtags(text) {
   if (!text) return text;
   return text.replace(
-    /\B#[^#]+/g,
-    (match) => `<a href="/hashtag/${match.slice(1)}">${match}</a>`
+    /\B#([A-Za-z0-9_]+)/g,
+    (match, hashtag) => `<a href="/hashtag/${hashtag}">${match}</a>`
   );
 }
 
