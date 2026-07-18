@@ -16,8 +16,11 @@ import {createHeading} from "../components/heading.mjs";
 
 function hashtagView(hashtag) {
   destroy();
+  const currentHashtag = hashtag.startsWith("#") ? hashtag : `#${hashtag}`;
 
-  apiService.getBloomsByHashtag(hashtag);
+  if (state.currentHashtag !== currentHashtag) {
+   apiService.getBloomsByHashtag(hashtag); 
+  }
 
   renderOne(
     state.isLoggedIn,
