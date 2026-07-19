@@ -1,3 +1,5 @@
+import {apiService, state} from "../index.mjs";
+
 /**
  * Create a bloom component
  * @param {string} template - The ID of the template to clone
@@ -20,6 +22,10 @@ const createBloom = (template, bloom) => {
   const bloomTime = bloomFrag.querySelector("[data-time]");
   const bloomTimeLink = bloomFrag.querySelector("a:has(> [data-time])");
   const bloomContent = bloomFrag.querySelector("[data-content]");
+  const rebloomedBy = bloomFrag.querySelector("[data-rebloomed-by]");
+  const rebloomer = bloomFrag.querySelector("[data-rebloomer]");
+  const rebloomButton = bloomFrag.querySelector("[data-action='rebloom']");
+  const rebloomCount = bloomFrag.querySelector("[data-rebloom-count]");
 
   bloomArticle.setAttribute("data-bloom-id", bloom.id);
   bloomUsername.setAttribute("href", `/profile/${bloom.sender}`);
@@ -30,6 +36,30 @@ const createBloom = (template, bloom) => {
     ...bloomParser.parseFromString(_formatHashtags(bloom.content), "text/html")
       .body.childNodes
   );
+
+  rebloomCount.textContent = bloom.rebloom_count || 0;
+
+  if (bloom.rebloomed_by) {
+    rebloomedBy.hidden = false;
+    rebloomer.textContent = bloom.rebloomed_by;
+    rebloomer.setAttribute("href", `/profile/${bloom.rebloomed_by}`);
+    bloomArticle.classList.add("bloom--rebloomed");
+  }
+
+  rebloomButton.hidden = !state.isLoggedIn;
+  rebloomButton.addEventListener("click", async () => {
+    rebloomButton.disabled = true;
+    const result = await apiService.rebloomBloom(bloom.id);
+
+    if (result.success) {
+      rebloomCount.textContent = result.rebloom_count;
+      rebloomButton.textContent = result.created
+        ? "Rebloomed"
+        : "Already rebloomed";
+    } else {
+      rebloomButton.disabled = false;
+    }
+  });
 
   return bloomFrag;
 };
