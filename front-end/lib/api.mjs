@@ -212,6 +212,22 @@ async function postBloom(content) {
   }
 }
 
+async function rebloomBloom(bloomId) {
+  try {
+    const data = await _apiRequest(`/rebloom/${bloomId}`, {
+      method: "POST",
+    });
+
+    if (data.success) {
+      await Promise.all([getBlooms(), getProfile(state.currentUser)]);
+    }
+
+    return data;
+  } catch (error) {
+    return {success: false};
+  }
+}
+
 // ======= USER methods
 async function getProfile(username) {
   const endpoint = username ? `/profile/${username}` : "/profile";
@@ -291,6 +307,7 @@ const apiService = {
   getBloom,
   getBlooms,
   postBloom,
+  rebloomBloom,
   getBloomsByHashtag,
 
   // User methods

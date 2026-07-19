@@ -174,6 +174,22 @@ dialog {
 
 /* BLOOM FORM */
 
+.bloom--rebloomed {
+  border-left: 0.25rem solid var(--primary, #5b21b6);
+}
+
+.bloom__rebloomed-by {
+  margin-bottom: 0.75rem;
+  font-weight: 700;
+}
+
+.bloom__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
 .bloom-form__form {
   display: grid;
   grid-template:

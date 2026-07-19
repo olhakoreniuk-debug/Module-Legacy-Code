@@ -1,5 +1,6 @@
 from typing import Dict, Union
 from data import blooms
+from data.reblooms import add_rebloom, get_rebloom_count, get_reblooms_for_user
 from data.follows import follow, get_followed_usernames, get_inverse_followed_usernames
 from data.users import (
     UserRegistrationError,
@@ -110,8 +111,18 @@ def other_profile(profile_username):
     current_user = get_current_user()
 
     followers = get_inverse_followed_usernames(profile_user)
-    all_blooms = blooms.get_blooms_for_user(profile_username)
-    all_blooms.reverse()
+    original_blooms = blooms.get_blooms_for_user(
+        profile_username
+    )
+    user_reblooms = get_reblooms_for_user(
+        profile_username
+    )
+
+    all_blooms = sorted(
+        original_blooms + user_reblooms,
+        key=lambda bloom: bloom.sent_timestamp,
+        reverse=True,
+    )
     return jsonify(
         {
             "username": profile_username,
@@ -166,6 +177,32 @@ def send_bloom():
         }
     )
 
+@jwt_required()
+def rebloom(id_str):
+    try:
+        bloom_id = int(id_str)
+    except ValueError:
+        return make_response(("Invalid bloom id", 400))
+
+    bloom = blooms.get_bloom(bloom_id)
+    if bloom is None:
+        return make_response(("Bloom not found", 404))
+
+    current_user = get_current_user()
+
+    created = add_rebloom(
+        rebloomer=current_user,
+        bloom_id=bloom_id,
+    )
+
+    return jsonify(
+        {
+            "success": True,
+            "created": created,
+            "rebloom_count": get_rebloom_count(bloom_id),
+        }
+    )
+
 
 def get_bloom(id_str):
     try:
@@ -182,25 +219,55 @@ def get_bloom(id_str):
 def home_timeline():
     current_user = get_current_user()
 
-    # Get blooms from followed users
     followed_users = get_followed_usernames(current_user)
+
     nested_user_blooms = [
-        blooms.get_blooms_for_user(followed_user, limit=50)
+        blooms.get_blooms_for_user(
+            followed_user,
+            limit=50,
+        )
         for followed_user in followed_users
     ]
 
-    # Flatten list of blooms from followed users
-    followed_blooms = [bloom for blooms in nested_user_blooms for bloom in blooms]
+    nested_user_reblooms = [
+        get_reblooms_for_user(followed_user)
+        for followed_user in followed_users
+    ]
 
-    # Get the current user's own blooms
-    own_blooms = blooms.get_blooms_for_user(current_user.username, limit=50)
+    followed_blooms = [
+        bloom
+        for user_blooms in nested_user_blooms
+        for bloom in user_blooms
+    ]
 
-    # Combine own blooms with followed blooms
-    all_blooms = followed_blooms + own_blooms
+    followed_reblooms = [
+        rebloomed_bloom
+        for user_reblooms in nested_user_reblooms
+        for rebloomed_bloom in user_reblooms
+    ]
 
-    # Sort by timestamp (newest first)
+    own_blooms = blooms.get_blooms_for_user(
+        current_user.username,
+        limit=50,
+    )
+
+    own_reblooms = get_reblooms_for_user(
+        current_user.username
+    )
+
+    all_blooms = (
+        followed_blooms
+        + followed_reblooms
+        + own_blooms
+        + own_reblooms
+    )
+
     sorted_blooms = list(
-        sorted(all_blooms, key=lambda bloom: bloom.sent_timestamp, reverse=True)
+        sorted(
+            all_blooms,
+            key=lambda bloom: bloom.sent_timestamp,
+            reverse=True,
+        )
     )
 
     return jsonify(sorted_blooms)
