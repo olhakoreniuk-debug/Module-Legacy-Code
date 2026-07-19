@@ -1,6 +1,6 @@
 from typing import Dict, Union
 from data import blooms
-from data.follows import follow, get_followed_usernames, get_inverse_followed_usernames
+from data.follows import follow, get_followed_usernames, get_inverse_followed_usernames, unfollow
 from data.users import (
     UserRegistrationError,
     get_suggested_follows,
@@ -148,6 +148,19 @@ def do_follow():
             "success": True,
         }
     )
+
+@jwt_required()
+def do_unfollow(unfollow_username):
+    follower = get_current_user()
+    followee = get_user(unfollow_username)
+
+    if followee is None:
+        return make_response(
+            jsonify({"success": False, "message": "User not found"}), 404
+        )
+
+    unfollow(follower, followee)
+    return jsonify({"success": True})
 
 
 @jwt_required()
